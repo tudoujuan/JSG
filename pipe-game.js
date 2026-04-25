@@ -14,6 +14,7 @@ const PipeGame = {
     waterTarget: { x: 9, y: 5 },
     waterFilled: [],
     animationId: null,
+    waterAnimationTime: 0,
     achievements: {
         firstWin: false,
         fastCompletion: false,
@@ -87,7 +88,19 @@ const PipeGame = {
         this.setupEventListeners();
         this.updateUI();
         this.initializePipeSelectors();
+        this.startAnimationLoop();
         this.render();
+    },
+    
+    startAnimationLoop: function() {
+        const animate = () => {
+            this.waterAnimationTime += 0.02;
+            if (this.gameRunning) {
+                this.render();
+            }
+            this.animationId = requestAnimationFrame(animate);
+        };
+        animate();
     },
     
     initializePipeSelectors: function() {
@@ -95,7 +108,7 @@ const PipeGame = {
             const pipeCanvas = document.querySelector(`#pipe-${pipeType} canvas`);
             if (pipeCanvas) {
                 const ctx = pipeCanvas.getContext('2d');
-                this.drawPipePreview(ctx, pipeType, 60);
+                this.drawPipePreview(ctx, pipeType, 70);
             }
         });
     },
@@ -272,7 +285,7 @@ const PipeGame = {
         
         setTimeout(() => {
             popup.remove();
-        }, 3000);
+        }, 3500);
     },
     
     showModal: function(title, message, isSuccess) {
@@ -288,7 +301,7 @@ const PipeGame = {
         
         modalTitle.textContent = title;
         modalMessage.textContent = message;
-        modalTitle.style.color = isSuccess ? '#4caf50' : '#f5576c';
+        modalTitle.style.color = isSuccess ? '#22c55e' : '#ef4444';
         
         modalBtn.textContent = isSuccess && this.level <= this.levels.length ? '下一关' : '重新开始';
         modalBtn.onclick = () => {
@@ -319,7 +332,7 @@ const PipeGame = {
         
         modalTitle.textContent = '选择关卡';
         modalMessage.textContent = '选择一个关卡开始游戏';
-        modalTitle.style.color = '#4facfe';
+        modalTitle.style.color = '#3b82f6';
         levelSelect.style.display = 'grid';
         achievementsList.style.display = 'none';
         
@@ -369,7 +382,7 @@ const PipeGame = {
         
         modalTitle.textContent = '成就系统';
         modalMessage.textContent = '已解锁的成就：';
-        modalTitle.style.color = '#ffd700';
+        modalTitle.style.color = '#fbbf24';
         levelSelect.style.display = 'none';
         achievementsList.style.display = 'block';
         
@@ -386,12 +399,46 @@ const PipeGame = {
         
         achievementDefs.forEach(achievement => {
             const item = document.createElement('div');
-            item.style.padding = '10px';
-            item.style.marginBottom = '10px';
-            item.style.borderRadius = '8px';
-            item.style.background = this.achievements[achievement.key] ? '#4caf50' : '#e0e0e0';
-            item.style.color = this.achievements[achievement.key] ? 'white' : '#666';
-            item.innerHTML = `<strong>${achievement.name}</strong><br><small>${achievement.desc}</small>`;
+            item.style.padding = '15px';
+            item.style.marginBottom = '12px';
+            item.style.borderRadius = '12px';
+            item.style.background = this.achievements[achievement.key] 
+                ? 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)' 
+                : 'linear-gradient(145deg, #374151 0%, #1f2937 100%)';
+            item.style.color = this.achievements[achievement.key] ? 'white' : '#6b7280';
+            item.style.boxShadow = this.achievements[achievement.key] 
+                ? '0 4px 15px rgba(34, 197, 94, 0.4)' 
+                : 'inset 0 2px 4px rgba(0, 0, 0, 0.3)';
+            item.style.border = this.achievements[achievement.key] 
+                ? '2px solid #15803d' 
+                : '2px solid transparent';
+            item.style.position = 'relative';
+            item.style.paddingLeft = this.achievements[achievement.key] ? '50px' : '15px';
+            
+            if (this.achievements[achievement.key]) {
+                const icon = document.createElement('div');
+                icon.style.position = 'absolute';
+                icon.style.left = '15px';
+                icon.style.top = '50%';
+                icon.style.transform = 'translateY(-50%)';
+                icon.style.fontSize = '24px';
+                icon.textContent = '🏆';
+                item.appendChild(icon);
+            }
+            
+            const title = document.createElement('div');
+            title.style.fontWeight = 'bold';
+            title.style.fontSize = '16px';
+            title.style.marginBottom = '5px';
+            title.textContent = achievement.name;
+            item.appendChild(title);
+            
+            const desc = document.createElement('div');
+            desc.style.fontSize = '13px';
+            desc.style.opacity = '0.8';
+            desc.textContent = achievement.desc;
+            item.appendChild(desc);
+            
             achievementsList.appendChild(item);
         });
         
@@ -550,10 +597,9 @@ const PipeGame = {
         const ctx = this.ctx;
         const { gridSize, cellSize } = this;
         
-        ctx.fillStyle = '#e3f2fd';
-        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        this.drawBackground();
         
-        ctx.strokeStyle = '#bbdefb';
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.15)';
         ctx.lineWidth = 1;
         
         for (let i = 0; i <= gridSize; i++) {
@@ -580,50 +626,214 @@ const PipeGame = {
         }
     },
     
+    drawBackground: function() {
+        const ctx = this.ctx;
+        const width = this.canvas.width;
+        const height = this.canvas.height;
+        
+        const bgGradient = ctx.createLinearGradient(0, 0, width, height);
+        bgGradient.addColorStop(0, '#1e293b');
+        bgGradient.addColorStop(0.5, '#0f172a');
+        bgGradient.addColorStop(1, '#1e293b');
+        ctx.fillStyle = bgGradient;
+        ctx.fillRect(0, 0, width, height);
+        
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.8)';
+        for (let i = 0; i < 50; i++) {
+            const x = (i * 137 + 50) % width;
+            const y = (i * 89 + 30) % height;
+            const size = 2 + (i % 3);
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.05)';
+        ctx.lineWidth = 2;
+        
+        for (let i = 0; i < 20; i++) {
+            const x = (i * 50 + this.waterAnimationTime * 20) % (width + 100) - 50;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + 50, height);
+            ctx.stroke();
+        }
+    },
+    
     drawWaterSource: function() {
         const ctx = this.ctx;
-        const { waterSource, cellSize } = this;
+        const { waterSource, cellSize, waterAnimationTime } = this;
         const x = waterSource.x * cellSize + cellSize / 2;
         const y = waterSource.y * cellSize + cellSize / 2;
-        const radius = cellSize * 0.4;
+        const radius = cellSize * 0.38;
         
-        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-        gradient.addColorStop(0, '#64b5f6');
-        gradient.addColorStop(1, '#1976d2');
+        const pulseRadius = radius + 5 + Math.sin(waterAnimationTime * 3) * 3;
+        const glowGradient = ctx.createRadialGradient(x, y, radius * 0.5, x, y, pulseRadius * 1.5);
+        glowGradient.addColorStop(0, 'rgba(59, 130, 246, 0.6)');
+        glowGradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.2)');
+        glowGradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        ctx.fillStyle = glowGradient;
+        ctx.beginPath();
+        ctx.arc(x, y, pulseRadius * 1.5, 0, Math.PI * 2);
+        ctx.fill();
         
-        ctx.fillStyle = gradient;
+        const outerGradient = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, 0, x, y, radius);
+        outerGradient.addColorStop(0, '#94a3b8');
+        outerGradient.addColorStop(0.5, '#64748b');
+        outerGradient.addColorStop(1, '#475569');
+        
+        ctx.fillStyle = outerGradient;
         ctx.beginPath();
         ctx.arc(x, y, radius, 0, Math.PI * 2);
         ctx.fill();
         
-        ctx.fillStyle = '#e3f2fd';
-        ctx.font = `bold ${cellSize * 0.3}px Arial`;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        
+        const innerRadius = radius * 0.7;
+        const innerGradient = ctx.createRadialGradient(x, y, 0, x, y, innerRadius);
+        innerGradient.addColorStop(0, '#60a5fa');
+        innerGradient.addColorStop(0.7, '#3b82f6');
+        innerGradient.addColorStop(1, '#2563eb');
+        
+        ctx.fillStyle = innerGradient;
+        ctx.beginPath();
+        ctx.arc(x, y, innerRadius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.beginPath();
+        ctx.arc(x - innerRadius * 0.3, y - innerRadius * 0.3, innerRadius * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.6)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+            const waveRadius = innerRadius * 0.4 + ((waterAnimationTime + i * 0.5) % (innerRadius * 0.6));
+            ctx.beginPath();
+            ctx.arc(x, y, waveRadius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = `bold ${cellSize * 0.18}px Arial`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('水源', x, y);
+        
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowBlur = 4;
+        ctx.fillText('水源', x, y + radius + 18);
+        ctx.shadowBlur = 0;
+        
+        this.drawSourcePipeConnection(x, y, radius);
+    },
+    
+    drawSourcePipeConnection: function(x, y, radius) {
+        const ctx = this.ctx;
+        const { waterSource, waterTarget, cellSize } = this;
+        
+        const dx = waterTarget.x - waterSource.x;
+        const dy = waterTarget.y - waterSource.y;
+        
+        ctx.fillStyle = '#64748b';
+        
+        if (dx > 0) {
+            ctx.fillRect(x + radius - 2, y - cellSize * 0.1, cellSize * 0.2, cellSize * 0.2);
+        } else if (dx < 0) {
+            ctx.fillRect(x - radius - cellSize * 0.2 + 2, y - cellSize * 0.1, cellSize * 0.2, cellSize * 0.2);
+        }
+        
+        if (dy > 0) {
+            ctx.fillRect(x - cellSize * 0.1, y + radius - 2, cellSize * 0.2, cellSize * 0.2);
+        } else if (dy < 0) {
+            ctx.fillRect(x - cellSize * 0.1, y - radius - cellSize * 0.2 + 2, cellSize * 0.2, cellSize * 0.2);
+        }
     },
     
     drawWaterTarget: function() {
         const ctx = this.ctx;
-        const { waterTarget, cellSize } = this;
+        const { waterTarget, cellSize, waterAnimationTime } = this;
         const x = waterTarget.x * cellSize + cellSize / 2;
         const y = waterTarget.y * cellSize + cellSize / 2;
-        const radius = cellSize * 0.4;
+        const radius = cellSize * 0.38;
         
-        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-        gradient.addColorStop(0, '#ffcdd2');
-        gradient.addColorStop(1, '#e53935');
+        const pulseRadius = radius + 5 + Math.sin(waterAnimationTime * 2 + Math.PI) * 3;
+        const glowGradient = ctx.createRadialGradient(x, y, radius * 0.5, x, y, pulseRadius * 1.5);
+        glowGradient.addColorStop(0, 'rgba(34, 197, 94, 0.6)');
+        glowGradient.addColorStop(0.5, 'rgba(34, 197, 94, 0.2)');
+        glowGradient.addColorStop(1, 'rgba(34, 197, 94, 0)');
+        ctx.fillStyle = glowGradient;
+        ctx.beginPath();
+        ctx.arc(x, y, pulseRadius * 1.5, 0, Math.PI * 2);
+        ctx.fill();
         
-        ctx.fillStyle = gradient;
+        const outerGradient = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, 0, x, y, radius);
+        outerGradient.addColorStop(0, '#86efac');
+        outerGradient.addColorStop(0.5, '#4ade80');
+        outerGradient.addColorStop(1, '#22c55e');
+        
+        ctx.fillStyle = outerGradient;
         ctx.beginPath();
         ctx.arc(x, y, radius, 0, Math.PI * 2);
         ctx.fill();
         
-        ctx.fillStyle = '#ffebee';
-        ctx.font = `bold ${cellSize * 0.3}px Arial`;
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        
+        const innerRadius = radius * 0.65;
+        const innerGradient = ctx.createRadialGradient(x, y, 0, x, y, innerRadius);
+        innerGradient.addColorStop(0, '#bbf7d0');
+        innerGradient.addColorStop(0.5, '#86efac');
+        innerGradient.addColorStop(1, '#4ade80');
+        
+        ctx.fillStyle = innerGradient;
+        ctx.beginPath();
+        ctx.arc(x, y, innerRadius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.beginPath();
+        ctx.arc(x - innerRadius * 0.3, y - innerRadius * 0.3, innerRadius * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = '#15803d';
+        ctx.font = `bold ${innerRadius * 0.6}px Arial`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('出口', x, y);
+        ctx.fillText('✓', x, y);
+        
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = `bold ${cellSize * 0.18}px Arial`;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowBlur = 4;
+        ctx.fillText('出口', x, y + radius + 18);
+        ctx.shadowBlur = 0;
+        
+        this.drawTargetPipeConnection(x, y, radius);
+    },
+    
+    drawTargetPipeConnection: function(x, y, radius) {
+        const ctx = this.ctx;
+        const { waterSource, waterTarget, cellSize } = this;
+        
+        const dx = waterSource.x - waterTarget.x;
+        const dy = waterSource.y - waterTarget.y;
+        
+        ctx.fillStyle = '#64748b';
+        
+        if (dx > 0) {
+            ctx.fillRect(x + radius - 2, y - cellSize * 0.1, cellSize * 0.2, cellSize * 0.2);
+        } else if (dx < 0) {
+            ctx.fillRect(x - radius - cellSize * 0.2 + 2, y - cellSize * 0.1, cellSize * 0.2, cellSize * 0.2);
+        }
+        
+        if (dy > 0) {
+            ctx.fillRect(x - cellSize * 0.1, y + radius - 2, cellSize * 0.2, cellSize * 0.2);
+        } else if (dy < 0) {
+            ctx.fillRect(x - cellSize * 0.1, y - radius - cellSize * 0.2 + 2, cellSize * 0.2, cellSize * 0.2);
+        }
     },
     
     drawPipe: function(x, y, pipeData) {
@@ -631,8 +841,8 @@ const PipeGame = {
         const { cellSize } = this;
         const centerX = x * cellSize + cellSize / 2;
         const centerY = y * cellSize + cellSize / 2;
-        const pipeWidth = cellSize * 0.3;
-        const pipeLength = cellSize * 0.5;
+        const pipeWidth = cellSize * 0.28;
+        const pipeLength = cellSize * 0.48;
         
         ctx.save();
         ctx.translate(centerX, centerY);
@@ -640,66 +850,224 @@ const PipeGame = {
         
         const connections = this.pipes[pipeData.type].connections;
         
-        ctx.strokeStyle = pipeData.fixed ? '#ff9800' : '#795548';
-        ctx.lineWidth = pipeWidth;
+        const isFixed = pipeData.fixed;
+        
+        this.drawPipeShape(ctx, connections, pipeWidth, pipeLength, isFixed);
+        
+        ctx.restore();
+    },
+    
+    drawPipeShape: function(ctx, connections, pipeWidth, pipeLength, isFixed) {
+        const pipeColor = isFixed ? '#f97316' : '#64748b';
+        const pipeHighlight = isFixed ? '#fdba74' : '#94a3b8';
+        const pipeShadow = isFixed ? '#c2410c' : '#334155';
+        const pipeInnerColor = isFixed ? '#fed7aa' : '#cbd5e1';
+        
         ctx.lineCap = 'round';
         
         if (connections.left || connections.right) {
-            ctx.beginPath();
-            ctx.moveTo(-pipeLength, 0);
-            ctx.lineTo(pipeLength, 0);
-            ctx.stroke();
+            this.drawPipeSegment(ctx, -pipeLength, 0, pipeLength, 0, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
         }
         
         if (connections.up || connections.down) {
-            ctx.beginPath();
-            ctx.moveTo(0, -pipeLength);
-            ctx.lineTo(0, pipeLength);
-            ctx.stroke();
+            this.drawPipeSegment(ctx, 0, -pipeLength, 0, pipeLength, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
         }
         
-        ctx.fillStyle = pipeData.fixed ? '#ffcc80' : '#a1887f';
-        ctx.beginPath();
-        ctx.arc(0, 0, pipeWidth * 0.3, 0, Math.PI * 2);
-        ctx.fill();
+        if (connections.left || connections.right || connections.up || connections.down) {
+            const jointRadius = pipeWidth * 0.55;
+            
+            const jointGradient = ctx.createRadialGradient(-jointRadius * 0.3, -jointRadius * 0.3, 0, 0, 0, jointRadius);
+            jointGradient.addColorStop(0, pipeHighlight);
+            jointGradient.addColorStop(0.5, pipeColor);
+            jointGradient.addColorStop(1, pipeShadow);
+            
+            ctx.fillStyle = jointGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, jointRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = pipeShadow;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            const innerRadius = pipeWidth * 0.35;
+            const innerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, innerRadius);
+            innerGradient.addColorStop(0, '#e2e8f0');
+            innerGradient.addColorStop(1, pipeInnerColor);
+            
+            ctx.fillStyle = innerGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, innerRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.beginPath();
+            ctx.arc(-innerRadius * 0.3, -innerRadius * 0.3, innerRadius * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        this.drawPipeFlanges(ctx, connections, pipeWidth, pipeLength, pipeColor, pipeShadow);
+    },
+    
+    drawPipeSegment: function(ctx, x1, y1, x2, y2, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const length = Math.sqrt(dx * dx + dy * dy);
+        const angle = Math.atan2(dy, dx);
+        
+        ctx.save();
+        ctx.translate(x1, y1);
+        ctx.rotate(angle);
+        
+        const pipeGradient = ctx.createLinearGradient(0, -pipeWidth/2, 0, pipeWidth/2);
+        pipeGradient.addColorStop(0, pipeHighlight);
+        pipeGradient.addColorStop(0.3, pipeColor);
+        pipeGradient.addColorStop(0.7, pipeShadow);
+        
+        ctx.fillStyle = pipeGradient;
+        ctx.fillRect(0, -pipeWidth/2, length, pipeWidth);
+        
+        const innerWidth = pipeWidth * 0.6;
+        const innerGradient = ctx.createLinearGradient(0, -innerWidth/2, 0, innerWidth/2);
+        innerGradient.addColorStop(0, '#e2e8f0');
+        innerGradient.addColorStop(0.5, pipeInnerColor);
+        innerGradient.addColorStop(1, '#94a3b8');
+        
+        ctx.fillStyle = innerGradient;
+        ctx.fillRect(0, -innerWidth/2, length, innerWidth);
+        
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.fillRect(0, -pipeWidth/2 + 2, length, pipeWidth * 0.15);
         
         ctx.restore();
+    },
+    
+    drawPipeFlanges: function(ctx, connections, pipeWidth, pipeLength, pipeColor, pipeShadow) {
+        const flangeWidth = pipeWidth * 1.3;
+        const flangeThickness = pipeWidth * 0.15;
+        
+        ctx.fillStyle = pipeColor;
+        ctx.strokeStyle = pipeShadow;
+        ctx.lineWidth = 1;
+        
+        if (connections.left) {
+            ctx.fillRect(-pipeLength - flangeThickness, -flangeWidth/2, flangeThickness, flangeWidth);
+            ctx.strokeRect(-pipeLength - flangeThickness, -flangeWidth/2, flangeThickness, flangeWidth);
+        }
+        
+        if (connections.right) {
+            ctx.fillRect(pipeLength, -flangeWidth/2, flangeThickness, flangeWidth);
+            ctx.strokeRect(pipeLength, -flangeWidth/2, flangeThickness, flangeWidth);
+        }
+        
+        if (connections.up) {
+            ctx.fillRect(-flangeWidth/2, -pipeLength - flangeThickness, flangeWidth, flangeThickness);
+            ctx.strokeRect(-flangeWidth/2, -pipeLength - flangeThickness, flangeWidth, flangeThickness);
+        }
+        
+        if (connections.down) {
+            ctx.fillRect(-flangeWidth/2, pipeLength, flangeWidth, flangeThickness);
+            ctx.strokeRect(-flangeWidth/2, pipeLength, flangeWidth, flangeThickness);
+        }
     },
     
     drawPipePreview: function(ctx, pipeType, size) {
         const centerX = size / 2;
         const centerY = size / 2;
-        const pipeWidth = size * 0.2;
-        const pipeLength = size * 0.4;
+        const pipeWidth = size * 0.22;
+        const pipeLength = size * 0.42;
         
         ctx.save();
         ctx.clearRect(0, 0, size, size);
+        
+        const bgGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, size * 0.6);
+        bgGradient.addColorStop(0, 'rgba(59, 130, 246, 0.1)');
+        bgGradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        ctx.fillStyle = bgGradient;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, size * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        
         ctx.translate(centerX, centerY);
         
         const connections = this.pipes[pipeType].connections;
         
-        ctx.strokeStyle = '#795548';
-        ctx.lineWidth = pipeWidth;
+        this.drawPreviewPipeShape(ctx, connections, pipeWidth, pipeLength);
+        
+        ctx.restore();
+    },
+    
+    drawPreviewPipeShape: function(ctx, connections, pipeWidth, pipeLength) {
+        const pipeColor = '#64748b';
+        const pipeHighlight = '#94a3b8';
+        const pipeShadow = '#334155';
+        const pipeInnerColor = '#cbd5e1';
+        
         ctx.lineCap = 'round';
         
         if (connections.left || connections.right) {
-            ctx.beginPath();
-            ctx.moveTo(-pipeLength, 0);
-            ctx.lineTo(pipeLength, 0);
-            ctx.stroke();
+            this.drawPreviewPipeSegment(ctx, -pipeLength, 0, pipeLength, 0, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
         }
         
         if (connections.up || connections.down) {
-            ctx.beginPath();
-            ctx.moveTo(0, -pipeLength);
-            ctx.lineTo(0, pipeLength);
-            ctx.stroke();
+            this.drawPreviewPipeSegment(ctx, 0, -pipeLength, 0, pipeLength, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
         }
         
-        ctx.fillStyle = '#a1887f';
-        ctx.beginPath();
-        ctx.arc(0, 0, pipeWidth * 0.3, 0, Math.PI * 2);
-        ctx.fill();
+        if (connections.left || connections.right || connections.up || connections.down) {
+            const jointRadius = pipeWidth * 0.55;
+            
+            const jointGradient = ctx.createRadialGradient(-jointRadius * 0.3, -jointRadius * 0.3, 0, 0, 0, jointRadius);
+            jointGradient.addColorStop(0, pipeHighlight);
+            jointGradient.addColorStop(0.5, pipeColor);
+            jointGradient.addColorStop(1, pipeShadow);
+            
+            ctx.fillStyle = jointGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, jointRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = pipeShadow;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            const innerRadius = pipeWidth * 0.35;
+            const innerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, innerRadius);
+            innerGradient.addColorStop(0, '#e2e8f0');
+            innerGradient.addColorStop(1, pipeInnerColor);
+            
+            ctx.fillStyle = innerGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, innerRadius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    },
+    
+    drawPreviewPipeSegment: function(ctx, x1, y1, x2, y2, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const length = Math.sqrt(dx * dx + dy * dy);
+        const angle = Math.atan2(dy, dx);
+        
+        ctx.save();
+        ctx.translate(x1, y1);
+        ctx.rotate(angle);
+        
+        const pipeGradient = ctx.createLinearGradient(0, -pipeWidth/2, 0, pipeWidth/2);
+        pipeGradient.addColorStop(0, pipeHighlight);
+        pipeGradient.addColorStop(0.3, pipeColor);
+        pipeGradient.addColorStop(0.7, pipeShadow);
+        
+        ctx.fillStyle = pipeGradient;
+        ctx.fillRect(0, -pipeWidth/2, length, pipeWidth);
+        
+        const innerWidth = pipeWidth * 0.6;
+        const innerGradient = ctx.createLinearGradient(0, -innerWidth/2, 0, innerWidth/2);
+        innerGradient.addColorStop(0, '#e2e8f0');
+        innerGradient.addColorStop(0.5, pipeInnerColor);
+        innerGradient.addColorStop(1, '#94a3b8');
+        
+        ctx.fillStyle = innerGradient;
+        ctx.fillRect(0, -innerWidth/2, length, innerWidth);
         
         ctx.restore();
     },
