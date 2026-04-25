@@ -849,7 +849,6 @@ const PipeGame = {
         ctx.rotate(pipeData.rotation * Math.PI / 2);
         
         const connections = this.pipes[pipeData.type].connections;
-        
         const isFixed = pipeData.fixed;
         
         this.drawPipeShape(ctx, connections, pipeWidth, pipeLength, isFixed);
@@ -865,15 +864,22 @@ const PipeGame = {
         
         ctx.lineCap = 'round';
         
-        if (connections.left || connections.right) {
-            this.drawPipeSegment(ctx, -pipeLength, 0, pipeLength, 0, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        if (connections.left) {
+            this.drawPipeSegmentDirection(ctx, 'left', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        }
+        if (connections.right) {
+            this.drawPipeSegmentDirection(ctx, 'right', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        }
+        if (connections.up) {
+            this.drawPipeSegmentDirection(ctx, 'up', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        }
+        if (connections.down) {
+            this.drawPipeSegmentDirection(ctx, 'down', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
         }
         
-        if (connections.up || connections.down) {
-            this.drawPipeSegment(ctx, 0, -pipeLength, 0, pipeLength, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
-        }
+        const hasAnyConnection = connections.left || connections.right || connections.up || connections.down;
         
-        if (connections.left || connections.right || connections.up || connections.down) {
+        if (hasAnyConnection) {
             const jointRadius = pipeWidth * 0.55;
             
             const jointGradient = ctx.createRadialGradient(-jointRadius * 0.3, -jointRadius * 0.3, 0, 0, 0, jointRadius);
@@ -907,6 +913,39 @@ const PipeGame = {
         }
         
         this.drawPipeFlanges(ctx, connections, pipeWidth, pipeLength, pipeColor, pipeShadow);
+    },
+    
+    drawPipeSegmentDirection: function(ctx, direction, pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor) {
+        let x1, y1, x2, y2;
+        
+        switch (direction) {
+            case 'left':
+                x1 = -pipeLength;
+                y1 = 0;
+                x2 = 0;
+                y2 = 0;
+                break;
+            case 'right':
+                x1 = 0;
+                y1 = 0;
+                x2 = pipeLength;
+                y2 = 0;
+                break;
+            case 'up':
+                x1 = 0;
+                y1 = -pipeLength;
+                x2 = 0;
+                y2 = 0;
+                break;
+            case 'down':
+                x1 = 0;
+                y1 = 0;
+                x2 = 0;
+                y2 = pipeLength;
+                break;
+        }
+        
+        this.drawPipeSegment(ctx, x1, y1, x2, y2, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
     },
     
     drawPipeSegment: function(ctx, x1, y1, x2, y2, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor) {
@@ -1005,15 +1044,22 @@ const PipeGame = {
         
         ctx.lineCap = 'round';
         
-        if (connections.left || connections.right) {
-            this.drawPreviewPipeSegment(ctx, -pipeLength, 0, pipeLength, 0, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        if (connections.left) {
+            this.drawPreviewPipeSegmentDirection(ctx, 'left', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        }
+        if (connections.right) {
+            this.drawPreviewPipeSegmentDirection(ctx, 'right', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        }
+        if (connections.up) {
+            this.drawPreviewPipeSegmentDirection(ctx, 'up', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
+        }
+        if (connections.down) {
+            this.drawPreviewPipeSegmentDirection(ctx, 'down', pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
         }
         
-        if (connections.up || connections.down) {
-            this.drawPreviewPipeSegment(ctx, 0, -pipeLength, 0, pipeLength, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
-        }
+        const hasAnyConnection = connections.left || connections.right || connections.up || connections.down;
         
-        if (connections.left || connections.right || connections.up || connections.down) {
+        if (hasAnyConnection) {
             const jointRadius = pipeWidth * 0.55;
             
             const jointGradient = ctx.createRadialGradient(-jointRadius * 0.3, -jointRadius * 0.3, 0, 0, 0, jointRadius);
@@ -1040,6 +1086,39 @@ const PipeGame = {
             ctx.arc(0, 0, innerRadius, 0, Math.PI * 2);
             ctx.fill();
         }
+    },
+    
+    drawPreviewPipeSegmentDirection: function(ctx, direction, pipeWidth, pipeLength, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor) {
+        let x1, y1, x2, y2;
+        
+        switch (direction) {
+            case 'left':
+                x1 = -pipeLength;
+                y1 = 0;
+                x2 = 0;
+                y2 = 0;
+                break;
+            case 'right':
+                x1 = 0;
+                y1 = 0;
+                x2 = pipeLength;
+                y2 = 0;
+                break;
+            case 'up':
+                x1 = 0;
+                y1 = -pipeLength;
+                x2 = 0;
+                y2 = 0;
+                break;
+            case 'down':
+                x1 = 0;
+                y1 = 0;
+                x2 = 0;
+                y2 = pipeLength;
+                break;
+        }
+        
+        this.drawPreviewPipeSegment(ctx, x1, y1, x2, y2, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor);
     },
     
     drawPreviewPipeSegment: function(ctx, x1, y1, x2, y2, pipeWidth, pipeColor, pipeHighlight, pipeShadow, pipeInnerColor) {
