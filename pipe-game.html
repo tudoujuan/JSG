@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>接水管 - 益智闯关游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        #game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .header-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .header-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        #timer {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            min-width: 120px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        #timer.warning {
+            background: rgba(255, 100, 100, 0.8);
+            animation: pulse 0.5s infinite;
+        }
+
+        #timer.danger {
+            background: rgba(255, 50, 50, 0.9);
+            animation: shake 0.3s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+
+        #game-area {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        #canvas-container {
+            flex: 1;
+            background: #f0f8ff;
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        #pipe-selector {
+            width: 120px;
+            background: linear-gradient(180deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #pipe-selector h3 {
+            color: #8b4513;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .pipe-option {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid transparent;
+        }
+
+        .pipe-option:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .pipe-option.selected {
+            border-color: #4facfe;
+            box-shadow: 0 0 20px rgba(79, 172, 254, 0.5);
+        }
+
+        .pipe-option canvas {
+            width: 60px;
+            height: 60px;
+        }
+
+        #game-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        #modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #modal {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        #modal h2 {
+            color: #4facfe;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        #modal p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 18px;
+        }
+
+        #achievements {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+
+        .achievement-popup {
+            background: linear-gradient(90deg, #ffd700 0%, #ffed4e 100%);
+            color: #8b4513;
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            animation: achievementSlide 0.5s ease, achievementFade 0.5s ease 2.5s;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes achievementSlide {
+            from {
+                transform: translateX(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes achievementFade {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+            }
+        }
+
+        #level-select {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .level-btn {
+            padding: 10px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .level-btn.completed {
+            background: #4caf50;
+            color: white;
+        }
+
+        .level-btn.current {
+            background: #4facfe;
+            color: white;
+        }
+
+        .level-btn.locked {
+            background: #9e9e9e;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        .level-btn:hover:not(.locked) {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="game-header">
+            <div class="header-item">
+                <span class="header-label">关卡</span>
+                <span class="header-value" id="level-display">1</span>
+            </div>
+            <div id="timer">60</div>
+            <div class="header-item">
+                <span class="header-label">得分</span>
+                <span class="header-value" id="score-display">0</span>
+            </div>
+        </div>
+        
+        <div id="game-area">
+            <div id="canvas-container">
+                <canvas id="game-canvas" width="600" height="600"></canvas>
+            </div>
+            
+            <div id="pipe-selector">
+                <h3>可用管道</h3>
+                <div class="pipe-option" data-pipe="straight" id="pipe-straight">
+                    <canvas width="60" height="60"></canvas>
+                </div>
+                <div class="pipe-option" data-pipe="corner" id="pipe-corner">
+                    <canvas width="60" height="60"></canvas>
+                </div>
+                <div class="pipe-option" data-pipe="cross" id="pipe-cross">
+                    <canvas width="60" height="60"></canvas>
+                </div>
+                <div class="pipe-option" data-pipe="t-shape" id="pipe-t-shape">
+                    <canvas width="60" height="60"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div id="game-controls">
+            <button class="btn btn-primary" id="start-btn">开始游戏</button>
+            <button class="btn btn-secondary" id="restart-btn" style="display: none;">重新开始</button>
+            <button class="btn btn-secondary" id="level-select-btn">选择关卡</button>
+            <button class="btn btn-secondary" id="achievements-btn">成就</button>
+        </div>
+    </div>
+    
+    <div id="modal-overlay">
+        <div id="modal">
+            <h2 id="modal-title">游戏结束</h2>
+            <p id="modal-message">时间到！水溢出了</p>
+            <div id="level-select" style="display: none;"></div>
+            <div id="achievements-list" style="display: none;"></div>
+            <button class="btn btn-primary" id="modal-btn">继续</button>
+        </div>
+    </div>
+    
+    <div id="achievements"></div>
+
+    <script src="pipe-game.js"></script>
+</body>
+</html>
